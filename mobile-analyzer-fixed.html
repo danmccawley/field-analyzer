@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Construction Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            padding-bottom: 80px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .section h2 {
+            color: #2a5298;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .api-section {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .camera-button {
+            width: 100%;
+            padding: 18px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .camera-button:active {
+            transform: scale(0.98);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .preview.active {
+            display: block;
+        }
+
+        .preview img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .preview-info {
+            font-size: 0.9em;
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .button {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .button-primary {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+
+        .button-primary:active {
+            transform: scale(0.98);
+        }
+
+        .button-primary:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .button-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .summary-card {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            color: white;
+            text-align: center;
+        }
+
+        .summary-card.critical {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+
+        .summary-card.major {
+            background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        }
+
+        .summary-card.minor {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        }
+
+        .summary-card.total {
+            background: linear-gradient(135deg, #6c757d 0%, #545b62 100%);
+        }
+
+        .summary-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .discrepancy-item {
+            background: white;
+            border-left: 5px solid;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .discrepancy-item.critical {
+            border-left-color: #dc3545;
+        }
+
+        .discrepancy-item.major {
+            border-left-color: #ffc107;
+        }
+
+        .discrepancy-item.minor {
+            border-left-color: #17a2b8;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85em;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .severity-badge.critical {
+            background: #dc3545;
+        }
+
+        .severity-badge.major {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .severity-badge.minor {
+            background: #17a2b8;
+        }
+
+        .discrepancy-content h4 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .discrepancy-content p {
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏗️ Construction Analyzer</h1>
+            <p>Mobile Field Analysis</p>
+        </div>
+
+        <div class="content">
+            <!-- API Key Section -->
+            <div class="section api-section">
+                <h2>🔑 API Key</h2>
+                <div class="input-group">
+                    <label for="apiKey">Anthropic API Key:</label>
+                    <input type="password" id="apiKey" placeholder="sk-ant-api03-...">
+                </div>
+                <button class="button button-secondary" onclick="saveApiKey()">💾 Save Key</button>
+                <div id="apiKeyStatus"></div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="section">
+                <h2>📸 Upload Documents</h2>
+                
+                <div>
+                    <label><strong>1. CSI Master Spec:</strong></label>
+                    <input type="file" id="csiFile" class="file-input" accept="image/*,.txt,.pdf" capture="environment" onchange="handleFileSelect('csiFile', 'csiPreview')">
+                    <button class="camera-button" onclick="document.getElementById('csiFile').click()">
+                        <span>📋 Take Photo / Upload</span>
+                    </button>
+                    <div id="csiPreview" class="preview"></div>
+                </div>
+
+                <div>
+                    <label><strong>2. Project Spec:</strong></label>
+                    <input type="file" id="projectFile" class="file-input" accept="image/*,.txt,.pdf" capture="environment" onchange="handleFileSelect('projectFile', 'projectPreview')">
+                    <button class="camera-button" onclick="document.getElementById('projectFile').click()">
+                        <span>📝 Take Photo / Upload</span>
+                    </button>
+                    <div id="projectPreview" class="preview"></div>
+                </div>
+
+                <div>
+                    <label><strong>3. Drawing (Optional):</strong></label>
+                    <input type="file" id="drawingFile" class="file-input" accept="image/*,.txt,.pdf" capture="environment" onchange="handleFileSelect('drawingFile', 'drawingPreview')">
+                    <button class="camera-button" onclick="document.getElementById('drawingFile').click()">
+                        <span>🖼️ Take Photo / Upload</span>
+                    </button>
+                    <div id="drawingPreview" class="preview"></div>
+                </div>
+
+                <button class="button button-primary" onclick="analyzeDocuments()" id="analyzeBtn">
+                    <span>🔍 Analyze Documents</span>
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loadingSection">
+                <div class="spinner"></div>
+                <h3>Analyzing...</h3>
+                <p>This takes 30-90 seconds</p>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="resultsSection">
+                <div class="section">
+                    <h2>📊 Results</h2>
+                    <div id="summaryCards"></div>
+                </div>
+
+                <div class="section">
+                    <h2>⚠️ Discrepancies</h2>
+                    <div id="discrepanciesList"></div>
+                </div>
+
+                <button class="button button-secondary" onclick="resetAnalyzer()">
+                    <span>🔄 New Analysis</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('anthropicApiKey');
+            if (savedKey) {
+                document.getElementById('apiKey').value = savedKey;
+                showStatus('✓ API key loaded', 'success');
+            }
+        });
+
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                showStatus('Please enter an API key', 'danger');
+                return;
+            }
+            if (!apiKey.startsWith('sk-ant-')) {
+                showStatus('Invalid API key format', 'danger');
+                return;
+            }
+            localStorage.setItem('anthropicApiKey', apiKey);
+            showStatus('✓ API key saved!', 'success');
+        }
+
+        async function handleFileSelect(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            
+            if (input.files.length > 0) {
+                const file = input.files[0];
+                preview.classList.add('active');
+                
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        preview.innerHTML = `
+                            <img src="${e.target.result}" alt="Preview">
+                            <div class="preview-info">✓ ${file.name}</div>
+                        `;
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    preview.innerHTML = `<div class="preview-info">✓ ${file.name}</div>`;
+                }
+            }
+        }
+
+        function showStatus(message, type) {
+            const element = document.getElementById('apiKeyStatus');
+            element.innerHTML = `<div class="alert alert-${type}" style="margin-top: 10px;">${message}</div>`;
+        }
+
+        async function analyzeDocuments() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const csiFile = document.getElementById('csiFile').files[0];
+            const projectFile = document.getElementById('projectFile').files[0];
+            const drawingFile = document.getElementById('drawingFile').files[0];
+
+            if (!apiKey) {
+                alert('Please enter your API key first');
+                return;
+            }
+
+            if (!csiFile || !projectFile) {
+                alert('Please upload both CSI and Project files');
+                return;
+            }
+
+            document.getElementById('loadingSection').classList.add('active');
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const content = [];
+                
+                content.push({
+                    type: "text",
+                    text: "Analyze these construction documents for discrepancies:\n\nCSI MASTER SPECIFICATION:"
+                });
+                
+                await addFileToContent(csiFile, content);
+                
+                content.push({
+                    type: "text",
+                    text: "\n\nPROJECT SPECIFICATION:"
+                });
+                
+                await addFileToContent(projectFile, content);
+                
+                if (drawingFile) {
+                    content.push({
+                        type: "text",
+                        text: "\n\nDRAWING:"
+                    });
+                    await addFileToContent(drawingFile, content);
+                }
+                
+                content.push({
+                    type: "text",
+                    text: '\n\nProvide JSON: {"summary":{"totalDiscrepancies":N,"criticalCount":N,"majorCount":N,"minorCount":N},"discrepancies":[{"id":N,"severity":"Critical|Major|Minor","title":"...","description":"...","csiReference":"...","projectDeviation":"...","impact":"...","correctiveAction":"...","location":"..."}]}'
+                });
+
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 8000,
+                        messages: [{
+                            role: 'user',
+                            content: content
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'API request failed');
+                }
+
+                const data = await response.json();
+                const text = data.content[0].text;
+                const jsonMatch = text.match(/\{[\s\S]*\}/);
+                
+                if (!jsonMatch) {
+                    throw new Error('Could not parse results');
+                }
+
+                const results = JSON.parse(jsonMatch[0]);
+                displayResults(results);
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error(error);
+            } finally {
+                document.getElementById('loadingSection').classList.remove('active');
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        async function addFileToContent(file, content) {
+            if (file.type.startsWith('image/')) {
+                const base64 = await fileToBase64(file);
+                content.push({
+                    type: "image",
+                    source: {
+                        type: "base64",
+                        media_type: file.type,
+                        data: base64
+                    }
+                });
+            } else {
+                const text = await readFileAsText(file);
+                content.push({
+                    type: "text",
+                    text: text
+                });
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        function displayResults(analysis) {
+            document.getElementById('resultsSection').classList.add('active');
+
+            document.getElementById('summaryCards').innerHTML = `
+                <div class="summary-card critical">
+                    <h3>${analysis.summary.criticalCount}</h3>
+                    <p>Critical</p>
+                </div>
+                <div class="summary-card major">
+                    <h3>${analysis.summary.majorCount}</h3>
+                    <p>Major</p>
+                </div>
+                <div class="summary-card minor">
+                    <h3>${analysis.summary.minorCount}</h3>
+                    <p>Minor</p>
+                </div>
+                <div class="summary-card total">
+                    <h3>${analysis.summary.totalDiscrepancies}</h3>
+                    <p>Total</p>
+                </div>
+            `;
+
+            document.getElementById('discrepanciesList').innerHTML = analysis.discrepancies.map(disc => `
+                <div class="discrepancy-item ${disc.severity.toLowerCase()}">
+                    <span class="severity-badge ${disc.severity.toLowerCase()}">${disc.severity}</span>
+                    <div class="discrepancy-content">
+                        <h4>#${disc.id}: ${disc.title}</h4>
+                        <p><strong>Issue:</strong> ${disc.description}</p>
+                        <p><strong>CSI:</strong> ${disc.csiReference}</p>
+                        <p><strong>Project:</strong> ${disc.projectDeviation}</p>
+                        <p><strong>Impact:</strong> ${disc.impact}</p>
+                        <p><strong>Fix:</strong> ${disc.correctiveAction}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetAnalyzer() {
+            document.getElementById('resultsSection').classList.remove('active');
+            document.getElementById('csiFile').value = '';
+            document.getElementById('projectFile').value = '';
+            document.getElementById('drawingFile').value = '';
+            document.getElementById('csiPreview').innerHTML = '';
+            document.getElementById('projectPreview').innerHTML = '';
+            document.getElementById('drawingPreview').innerHTML = '';
+            document.getElementById('csiPreview').classList.remove('active');
+            document.getElementById('projectPreview').classList.remove('active');
+            document.getElementById('drawingPreview').classList.remove('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
